@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Генератор ориентировок</title>
+  <link href="css2.css" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Roboto', Arial, sans-serif;
+      background: #f4f6f9;
+      color: #333;
+      padding: 10px;
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1600px;
+      margin: 0 auto;
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      align-items: flex-start;
+    }
+    .form-panel, .preview-panel {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+      padding: 18px;
+      flex: 1;
+      min-width: 320px;
+    }
+    .form-panel h2, .preview-panel h2 {
+      color: #d32f2f;
+      font-size: 1.35rem;
+      margin-bottom: 14px;
+      font-weight: 700;
+    }
+    label {
+      display: block;
+      margin: 10px 0 5px;
+      font-weight: 600;
+      font-size: 0.94rem;
+      color: #555;
+    }
+    input, textarea, select{
+      width: 100%;
+      padding: 9px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 1rem;
+      transition: border 0.2s;
+    }
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: #d32f2f;
+      box-shadow: 0 0 0 2px rgba(211,47,47,0.2);
+    }
+    textarea { min-height: 68px; resize: vertical; }
+    .drop-zone {
+      border: 2px dashed #ccc;
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+      background: #fafafa;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      margin: 10px 0;
+    }
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: #d32f2f;
+      background: #fff5f5;
+    }
+    .drop-zone p {
+      margin: 0;
+      color: #777;
+      font-size: 0.88rem;
+    }
+    .drop-zone img {
+      max-width: 100%;
+      max-height: 120px;
+      margin-top: 8px;
+      border-radius: 6px;
+      display: none;
+    }
+    .drop-zone input {
+      position: absolute;
+      opacity: 0;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+    .size-inputs {
+      display: flex;
+      gap: 8px;
+    }
+    .size-inputs input {
+      flex: 1;
+    }
+    .buttons {
+      display: flex;
+      gap: 8px;
+      margin: 18px 0;
+      flex-wrap: wrap;
+    }
+    .btn {
+      flex: 1;
+      min-width: 90px;
+      padding: 11px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .btn-primary { background: #d32f2f; color: white; }
+    .btn-primary:hover { background: #b71c1c; }
+    .btn-secondary { background: #eee; color: #d32f2f; }
+    .btn-secondary:hover { background: #ddd; }
+    .poster-wrapper {
+      overflow: auto;
+      max-height: 80vh;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      margin: 0 auto;
+      width: 100%;
+    }
+    .poster {
+      width: 1166px;
+      height: 823px;
+      border: 15px solid #FF0000;
+      background: white;
+      font-family: 'Roboto', Arial, sans-serif;
+      color: #000;
+      padding: 0 10px;
+      display: flex;
+      flex-direction: column;
+      margin: 0 auto;
+    }
+    .poster .header {
+      text-align: center;
+      font-size: 68px;
+      font-weight: 700;
+      color: #FF0000;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 0;
+      line-height: 1.0;
+    }
+    .poster .fio {
+      text-align: center;
+      font-size: 50px;
+      font-weight: 700;
+      margin-bottom: 0;
+      line-height: 1.0;
+    }
+    .poster .location {
+      text-align: center;
+      font-size: 36px;
+      margin-bottom: 6px;
+      line-height: 1.0;
+    }
+    .poster .content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .poster .main {
+      display: flex;
+      flex-direction: column;
+      gap: 8px; /* Только между блоками */
+      flex: 1;
+      min-height: 0;
+    }
+    .poster .photo-container {
+      display: flex;
+      gap: 25px;
+      align-items: flex-start;
+    }
+    .poster .photo {
+      flex: 0 0 360px;
+      height: 437px;
+      overflow: hidden;
+      border-radius: 8px;
+      border: 1px solid #eee;
+    }
+    .poster .photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .poster .info {
+      flex: 1;
+      font-size: calc(27px * var(--scale, 1));
+      line-height: 1.2; /* ПЛОТНЕЕ */
+      overflow: hidden;
+      margin-bottom: 0;
+    }
+    .poster .info p {
+      margin: 2px 0; /* ПЛОТНЕЕ */
+    }
+    .poster .info .medical-warning {
+      color: #FF0000;
+      font-weight: 700;
+      margin-top: 4px;
+      margin-bottom: 0;
+      line-height: 1.2;
+    }
+
+    /* ВТОРОЕ ФОТО — вплотную к тексту */
+    .poster .photo2-container {
+      text-align: right;
+      margin: 0;
+      width: 100%;
+    }
+    .poster .photo2-wrapper {
+      display: inline-block;
+      width: fit-content;
+      margin-left: auto;
+      text-align: center;
+    }
+    .poster .photo2 {
+      width: 180px;
+      height: 218.5px;
+      object-fit: cover;
+      border: 3px solid #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      border-radius: 8px;
+    }
+
+    .poster .footer {
+      margin-top: auto;
+      font-weight: 700;
+      line-height: 1.0;
+    }
+    .poster .contact-sova {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      min-height: 142px;
+      gap: 20px;
+      margin-top: 0;
+      margin-bottom: 0 !important;
+    }
+    .poster .contact-left {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 0;
+      line-height: 1.0;
+      flex: 1;
+    }
+    .poster .call-line1,
+    .poster .call-line2,
+    .poster .phones,
+    .poster .volunteer {
+      font-size: 30px;
+      text-transform: uppercase;
+      margin-bottom: 0 !important;
+      line-height: 1.0;
+    }
+    .poster .phones {
+      font-size: 38px;
+      color: #FF0000;
+      white-space: nowrap;
+    }
+    .poster .volunteer {
+      font-size: 43px;
+      color: #FF0000;
+    }
+    .poster .sova-block {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: flex-end;
+      gap: 0;
+      line-height: 1.0;
+      min-width: 262px;
+    }
+    .poster .sova-logo {
+      width: 262px;
+      height: 142px;
+      object-fit: contain;
+    }
+    .poster .bottom-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      font-size: 22px;
+      margin-top: 0 !important;
+      line-height: 1.0;
+    }
+    .poster .vk-link a {
+      color: #0066cc;
+      text-decoration: underline;
+    }
+    .poster .org-bottom {
+      font-size: 22px;
+      text-align: right;
+    }
+    #downloadBtn {
+      display: none;
+      margin: 14px auto 0;
+      padding: 13px 34px;
+      background: #d32f2f;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    #downloadBtn:hover { background: #b71c1c; }
+
+    @media (max-width: 576px) {
+      .container { flex-direction: column; }
+      .size-inputs { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="form-panel">
+    <h2>Заполните данные</h2>
+   <strong>\n - перенос строки</strong>
+    <form id="orientForm">
+      <label>ФИО:</label>
+      <input type="text" name="fio" value="Иванов Роман Александрович" required />
+      <label>Год рождения:</label>
+      <input type="text" name="birth_year" value="1974 г.р." />
+      <label>Город и область:</label>
+      <input type="text" name="location" value="г. Вышний Волочек, Тверская обл." />
+      <label>Дата пропажи:</label>
+      <input type="date" name="disappear_date" value="2025-10-27" />
+      <label>Как:</label>
+      <input type="text" name="address" value="Ушел из дома на \n ул. Доронина и не пришел" />
+      <label>Приметы:</label>
+      <textarea name="signs">рост 170 см, худощавого телосложения, подстрижен налысо, глаза карие</textarea>
+      <label>Одежда:</label>
+      <textarea name="clothes">куртка черная болоньевая, джемпер серый на молнии, брюки черные, ботинки черные лакированные, кепка черная кожаная</textarea>
+      <label>Медицинская помощь:</label>
+      <select name="medical_status">
+        <option value="may_need">Может нуждаться в мед. помощи</option>
+        <option value="">Пусто</option>
+        <option value="needs">Нуждается в мед. помощи</option>
+      </select>
+      <label>Размер текста тела (+-%):</label>
+      <input type="text" name="text_scale" placeholder="например: +10%" value="+25%" />
+      <label>Телефоны:</label>
+      <input type="text" name="phones" value="8(910)646-34-34, 8(904)014-12-34" />
+      <label>Ссылка VK:</label>
+      <input type="text" name="vk_link" value="https://vk.com/poisk_tver" />
+      <label>Организация:</label>
+      <input type="text" name="org" value='ВПСО "Сова",' />
+
+      <label>Размер основного фото (ширина × высота, px):</label>
+      <div class="size-inputs">
+        <input type="number" name="photo1_width" value="360" min="100" max="600" placeholder="ширина" />
+        <input type="number" name="photo1_height" value="455" min="100" max="700" placeholder="высота" />
+      </div>
+
+      <label>Фото (основное):</label>
+      <div class="drop-zone" id="drop1">
+        <input type="file" accept="image/*" />
+        <p>Кликните или перетащите</p>
+        <img alt="preview" />
+      </div>
+<strong>!!!2е фото В РАЗРАБОТКЕ!!!</strong>
+      <label>Размер второго фото (ширина × высота, px):</label>
+      <div class="size-inputs">
+        <input type="number" name="photo2_width" value="180" min="50" max="400" placeholder="ширина" />
+        <input type="number" name="photo2_height" value="218.5" step="0.1" min="50" max="500" placeholder="высота" />
+      </div>
+
+      <label>Второе фото (под текстом, справа):</label>
+      <div class="drop-zone" id="drop2">
+        <input type="file" accept="image/*" />
+        <p>Кликните или перетащите</p>
+        <img alt="preview2" />
+      </div>
+	  
+
+      <div class="buttons">
+        <button type="button" class="btn btn-primary" id="previewBtn">Предпросмотр</button>
+        <button type="button" class="btn btn-secondary" id="clearBtn">Очистить</button>
+      </div>
+    </form>
+  </div>
+  <div class="preview-panel">
+    <h2>Предпросмотр</h2>
+    <div class="poster-wrapper">
+      <div id="poster" class="poster"></div>
+    </div>
+    <button id="downloadBtn">Скачать PNG (1166×823)</button>
+  </div>
+</div>
+
+<script>
+   const SOVA_SVG = `data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDQ2cHQiIGhlaWdodD0iMjA4cHQiIHZpZXdCb3g9IjAgMCA0NDYgMjA4IiB2ZXJzaW9uPSIxLjEiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxwYXRoIGZpbGw9IiNmZmZmZmYiIGQ9IiBNIDAuMDAgMC4wMCBMIDQ0MC42MyAwLjAwIEMgNDM3Ljc3IDkuMzIgNDM2LjE3IDE5LjEwIDQzMS44MyAyNy45MCBDIDQyNy40MSAzNy43NiA0MjAuNjUgNDYuMjggNDE0LjkxIDU1LjM2IEMgNDIzLjI0IDUyLjA1IDQzMi43OSA0OC4yMCA0MzYuMTggMzkuMTYgQyA0NDAuOTUgMjYuNzIgNDQwLjk2IDEzLjEwIDQ0Mi4yNiAwLjAwIEwgNDQ2LjAwIDAuMDAgTCA0NDYuMDAgMzQuMTUgQyA0MzguODggNDQuMDkgNDI4Ljg1IDUxLjAyIDQxOS4xOSA1OC4xNyBDIDQxNC4zNCA2NS4wOSA0MDkuNjUgNzIuMTYgNDAzLjk2IDc4LjQ4IEMgNDIzLjI5IDcwLjUzIDQzNi4yNCA1My4wMyA0NDYuMDAgMzUuMjcgTCA0NDYuMDAgMjA4LjAwIEwgMjI3LjU0IDIwOC4wMCBDIDIzMC43NyAyMDYuNzIgMjMzLjg1IDIwNS4xMiAyMzYuODcgMjAzLjQwIEMgMjM2LjI0IDE5OC43NyAyMzUuNjIgMTk0LjEzIDIzNS4xOCAxODkuNDggQyAyMzcuOTIgMTkyLjgxIDI0MC40OSAxOTYuMjUgMjQzLjE0IDE5OS42NSBDIDI0NS45NSAxOTUuMDEgMjQ4LjY3IDE5MC4zMSAyNTEuMTMgMTg1LjQ3IEMgMjQ2LjQyIDE4MS42MiAyNDIuNzMgMTc2LjYxIDIzNy45MiAxNzIuOTIgQyAyMzMuMTAgMTcxLjU1IDIyNy41OCAxNzIuMDQgMjIyLjk0IDE3My45NiBDIDIyMS4yOCAxODUuMjEgMjIyLjAwIDE5Ni42NiAyMjEuOTQgMjA4LjAwIEwgMjE5LjM5IDIwOC4wMCBDIDIxOS43NyAxOTYuNTYgMjE5Ljc0IDE4NS4xMSAyMTguNzAgMTczLjcwIEMgMjEzLjgwIDE3Mi45OSAyMDguOTMgMTcyLjEwIDIwNC4xMCAxNzEuMDQgQyAyMDAuMTQgMTc1LjExIDE5Ni4wMSAxNzkuMDUgMTkyLjQ3IDE4My41MSBDIDE5MC4xNyAxODUuMDMgMTkxLjE1IDE4Ny45NyAxOTIuMjYgMTg5LjgwIEMgMTkzLjk3IDE5My4zMiAxOTYuMjQgMTk2LjUzIDE5OC42MiAxOTkuNjMgQyAyMDEuMzQgMTk1Ljk1IDIwMy45OSAxOTIuMjMgMjA2LjgzIDE4OC42NCBDIDIwNi4yNyAxOTMuODcgMjA1LjYzIDE5OS4wOSAyMDQuOTYgMjA0LjMxIEMgMjA4LjE2IDIwNS41NiAyMTEuMzMgMjA2LjkwIDIxNC41OSAyMDguMDAgTCAwLjAwIDIwOC4wMCBMIDAuMDAgMTcuNTQgQyAyLjMwIDI3LjM1IDIuNjIgMzkuMTAgMTAuMzcgNDYuNjEgQyAxNC42MyA1MC44NSAyMC4zNCA1My40MCAyNi4xMSA1NC44OCBDIDIwLjI0IDQ1LjY3IDEzLjM2IDM3LjAyIDkuMzEgMjYuNzggQyA2LjU1IDIwLjA4IDMuNDQgMTMuNTUgMC4wMCA3LjE4IEwgMC4wMCAwLjAwIFoiIC8+CjxwYXRoIGZpbGw9IiMzMzdhYjciIGQ9IiBNIDQ0MC42MyAwLjAwIEwgNDQyLjI2IDAuMDAgQyA0NDAuOTYgMTMuMTAgNDQwLjk1IDI2LjcyIDQzNi4xOCAzOS4xNiBDIDQzMi43OSA0OC4yMCA0MjMuMjQgNTIuMDUgNDE0LjkxIDU1LjM2IEMgNDIwLjY1IDQ2LjI4IDQyNy40MSAzNy43NiA0MzEuODMgMjcuOTAgQyA0MzYuMTcgMTkuMTAgNDM3Ljc3IDkuMzIgNDQwLjYzIDAuMDAgWiIgLz4KPHBhdGggZmlsbD0iIzMzN2FiNyIgZD0iIE0gMC4wMCA3LjE4IEMgMy40NCAxMy41NSA2LjU1IDIwLjA4IDkuMzEgMjYuNzggQyAxMy4zNiAzNy4wMiAyMC4yNCA0NS42NyAyNi4xMSA1NC44OCBDIDIwLjM0IDUzLjQwIDE0LjYzIDUwLjg1IDEwLjM3IDQ2LjYxIEMgMi42MiAzOS4xMCAyLjMwIDI3LjM1IDAuMDAgMTcuNTQgTCAwLjAwIDcuMTggWiIgLz4KPHBhdGggZmlsbD0iIzMzN2FiNyIgZD0iIE0gOC41MSAyMC4yMiBDIDE1LjcwIDI1LjEwIDIyLjM5IDMwLjczIDMwLjA1IDM0LjkwIEMgNTMuMzcgNDcuMzUgNzkuNTggNTQuNDkgMTA2LjAyIDU1LjIwIEMgMTExLjk2IDU0LjA3IDExNS43NyA1OS4wNiAxMTkuOTYgNjIuMDYgQyAxMzIuNzEgNzIuODIgMTQ2Ljc1IDgxLjk2IDE2MS42NSA4OS40MyBDIDE1MS4yMiA5OC4zMyAxMzUuOTMgOTMuOTYgMTI1LjM0IDg3LjY5IEMgMTMxLjEyIDg3LjM0IDEzNi45MSA4Ny4xMCAxNDIuNjggODYuNTkgQyAxMzcuODEgODIuODQgMTMyLjI0IDgwLjIxIDEyNy4xMyA3Ni44MyBDIDEyMC43MiA3Mi43MyAxMTQuODMgNjcuODkgMTA4LjQwIDYzLjgzIEMgOTUuOTAgNjIuNjcgODMuMDQgNjMuMDUgNzAuOTggNTkuMDggQyA0Ny4wMSA1Mi43MiAyMi44NSA0MS4zMSA4LjUxIDIwLjIyIFoiIC8+CjxwYXRoIGZpbGw9IiMzMzdhYjciIGQ9IiBNIDMyOS4zMCA1NS4zOCBDIDM2Mi4zNSA1NS45MiAzOTUuMTUgNDUuNzkgNDIyLjk0IDI4LjEwIEMgNDIzLjEzIDI4LjQzIDQyMy40OSAyOS4xMSA0MjMuNjcgMjkuNDQgQyA0MjAuNDcgMzIuMzUgNDE3Ljk2IDM1Ljg5IDQxNC44NiAzOC44OCBDIDQwNS44MyA0Ni41NSAzOTQuNjkgNTAuOTYgMzgzLjU0IDU0LjU0IEMgMzcxLjMzIDU4LjMzIDM1OS4wNSA2My4xOSAzNDYuMDIgNjIuNzkgQyAzNDAuNjMgNjMuNDggMzM0LjE1IDYxLjQ1IDMyOS45MCA2NS45MCBDIDMyMC4xNiA3My41MyAzMDkuNjggODAuMTQgMjk4LjczIDg1Ljg5IEMgMzAzLjMyIDg2Ljk1IDMwNy45NSA4OC4wOSAzMTIuMjcgOTAuMDMgQyAzMDYuNDMgOTEuMjMgMzAwLjk5IDk0LjA5IDI5NC45NyA5NC40NSBDIDI5MC4wNiA5NC40OSAyODUuMzggOTIuOTYgMjgwLjg5IDkxLjE0IEMgMjgwLjk3IDkwLjQzIDI4MS4xMiA4OS4wMCAyODEuMjAgODguMjggQyAyODkuMzAgODQuMjEgMjk3LjM3IDgwLjAyIDMwNS4wMyA3NS4xNyBDIDMxMy4yNSA2OC43NCAzMjEuMzYgNjIuMTYgMzI5LjMwIDU1LjM4IFoiIC8+CjxwYXRoIGZpbGw9IiMzMzdhYjciIGQ9IiBNIDQxOS4xOSA1OC4xNyBDIDQyOC44NSA1MS4wMiA0MzguODggNDQuMDkgNDQ2LjAwIDM0LjE1IEwgNDQ2LjAwIDM1LjI3IEMgNDM2LjI0IDUzLjAzIDQyMy4yOSA3MC41MyA0MDMuOTYgNzguNDggQyA0MDkuNjUgNzIuMTYgNDE0LjM0IDY1LjA5IDQxOS4xOSA1OC4xNyBaIiAvPgo8cGF0aCBmaWxsPSIjMzM3YWI3IiBkPSIgTSA0MDEuMjUgNTEuNTAgQyA0MDguNDQgNDcuODcgNDE0LjkzIDQyLjk4IDQyMi4yMiAzOS41MSBDIDQxNy40MiA0OC4zNCA0MTAuNzcgNTUuOTQgNDA0LjYyIDYzLjgxIEMgNDA4LjEzIDYyLjQ1IDQxMS42MiA2MS4wMyA0MTUuMTUgNTkuNjggQyA0MTMuMDAgNjIuOTkgNDEwLjc1IDY2LjI0IDQwOC4zOCA2OS4zOSBDIDQwMy41NiA3NS4zMCAzOTYuNjQgNzguODcgMzkxLjM3IDg0LjMyIEMgMzkzLjE2IDg0LjY4IDM5Ni43MiA4NS4zOSAzOTguNTAgODUuNzUgQyAzODguOTIgOTAuODAgMzc3LjU4IDg5LjkzIDM2Ny4zOCA4Ny42MiBDIDM1NS40MiA4NS42MCAzNDQuNjQgNzkuNjAgMzM0LjY2IDcyLjk3IEMgMzMyLjQ1IDg1Ljc5IDMyNi42NCA5OC4wNSAzMTYuODcgMTA2Ljg3IEMgMzA4LjU1IDExNy4wNiAyOTQuMjcgMTIwLjA2IDI4Ny4zNSAxMzEuNTkgQyAyODcuNjEgMTI1LjgyIDI4Ny40OCAxMTkuOTggMjg4LjMyIDExNC4yNiBDIDI5NC4xNCAxMTAuMzYgMzAxLjY1IDEwOS42MCAzMDcuNDAgMTA1LjMxIEMgMzAxLjk3IDEwNS40MSAyOTYuNTEgMTA2LjM0IDI5MS4xMCAxMDUuNTcgQyAyODcuNTEgMTA1LjI2IDI4Ny4xNSAxMDEuMDIgMjg1LjgwIDk4LjQzIEMgMjk5Ljg3IDEwMC42NyAzMTQuNTUgOTUuNjcgMzIzLjU4IDg0LjQ4IEMgMzE4LjE4IDg1LjA5IDMxMi43MyA4NS43OCAzMDcuMzMgODQuNzMgQyAzMTMuNzAgNzkuOTEgMzIwLjc3IDc2LjA1IDMyNi44MiA3MC43OSBDIDMzMC4xMiA2OC40NyAzMzMuMTQgNjQuNDEgMzM3Ljg1IDY1LjU5IEMgMzQ3LjIxIDY2LjA2IDM1Ni41MSA2NS4zNSAzNjUuNzUgNjMuODEgQyAzNjEuODggNjcuMDYgMzU3LjYzIDY5LjgwIDM1My41NSA3Mi43NCBDIDM2My41OSA3NC4zOSAzNzUuOTMgNzYuMjAgMzg0LjIwIDY4Ljc5IEMgMzgwLjIzIDY3LjI2IDM3Ni4xMiA2Ni4xNCAzNzIuMDYgNjQuODcgQyAzNzIuMDcgNjQuMjMgMzcyLjA5IDYyLjkzIDM3Mi4xMCA2Mi4yOCBDIDM4Mi4wOCA1OS40NiAzOTEuNzIgNTUuNTggNDAxLjI1IDUxLjUwIFoiIC8+CjxwYXRoIGZpbGw9IiMzMzdhYjciIGQ9IiBNIDEuOTEgNDMuMDAgQyA3LjMxIDQ2Ljk0IDEyLjYyIDUxLjAzIDE4LjE5IDU0Ljc0IEMgMjUuMzcgNTguNDggMjguMTYgNjYuNTUgMzEuMjkgNzMuNTAgQyAyNC40MiA3Mi4zMCAxOS4zNCA2Ny4xMSAxNC41MCA2Mi40OSBDIDkuNDIgNTYuNzEgMy45MiA1MC42MSAxLjkxIDQzLjAwIFoiIC8+CjxwYXRoIGZpbGw9IiMzMzdhYjciIGQ9IiBNIDI0LjMxIDQ0Ljg2IEMgMzAuOTYgNDYuNTcgMzcuMDYgNDkuNzMgNDMuMTQgNTIuODIgQyA0OS44MyA1Ni4yOCA1Ny4yNyA1OC4xOSA2My41MyA2Mi41MCBDIDYxLjQ2IDYzLjg4IDU5LjMwIDY1LjE0IDU3LjEzIDY2LjM2IEMgNTcuMDkgNjcuNTQgNTcuMDUgNjguNzIgNTcuMDIgNjkuOTAgQyA2NC4xOCA3Mi4wNCA3MS4zNiA3NS44NiA3OS4wMyA3NC4wOSBDIDgxLjkyIDczLjgyIDg0Ljc1IDczLjE2IDg3LjU4IDcyLjU2IEMgODQuMTUgNzAuMjMgODAuNjUgNjguMDAgNzcuMTQgNjUuNzkgQyA3Ny4wOSA2NS4xNCA3Ni45OSA2My44MyA3Ni45NCA2My4xOCBDIDg2LjczIDY1LjY1IDk2LjkyIDY2LjIwIDEwNi45NiA2NS4yOSBDIDExNS42MSA3Mi4zNSAxMjQuOTIgNzguNDkgMTM0LjQ1IDg0LjI3IEMgMTI5LjIyIDg1LjgyIDEyMy43NiA4NS4zMyAxMTguNDIgODQuNzMgQyAxMjMuMDkgODkuODIgMTI4LjY4IDk0LjI0IDEzNS4xNCA5Ni43OSBDIDE0MS44MCA5OC44MCAxNDguODQgOTguNTkgMTU1LjcyIDk4LjMzIEMgMTU0LjY0IDEwMC44NiAxNTQuMDMgMTAzLjk1IDE1MS42NSAxMDUuNjMgQyAxNDUuOTkgMTA3LjM5IDE0MC4wNCAxMDUuMzEgMTM0LjI1IDEwNS40NCBDIDEzOS44MiAxMDkuNjcgMTQ3LjAzIDExMC41NiAxNTIuOTcgMTE0LjAxIEMgMTUzLjQyIDEyMy4zNiAxNTQuODQgMTMyLjcxIDE1OC44MCAxNDEuMjcgQyAxNTMuNjMgMTM1Ljg0IDE1MS4yOCAxMjguMjkgMTQ2LjIzIDEyMi45MCBDIDEzMy43NyAxMTYuODEgMTIyLjAzIDEwOC4yNCAxMTUuMTEgOTUuOTEgQyAxMTAuMjggODkuMDggMTA4LjIzIDgwLjk1IDEwNi4xMyA3My4wMCBDIDkwLjg4IDg0Ljk1IDcxLjE5IDkwLjA2IDUyLjAzIDg5Ljg4IEMgNDcuMDMgODkuNDkgNDIuMTcgODguMDYgMzcuNTIgODYuMjMgQyA0MS41MSA4NS41MyA0NS41MCA4NC44NyA0OS41MCA4NC4yMyBDIDQwLjM3IDc3LjM1IDMxLjQwIDY5Ljg0IDI2LjQ3IDU5LjE5IEMgMzAuMTUgNjAuNzUgMzMuNzkgNjIuMzkgMzcuNDggNjMuOTIgQyAzMy40MyA1Ny4zMSAyNy4wNyA1Mi4yNCAyNC4zMSA0NC44NiBaIiAvPgo8cGF0aCBmaWxsPSIjMzM3YWI3IiBkPSIgTSAxNjAuNTggNzYuOTkgQyAxNjQuNjcgODAuNzEgMTY4LjQ3IDg0Ljc4IDE3My4wOCA4Ny45MCBDIDE4My4zOCA5NC4xMCAxOTcuMTYgOTIuMzUgMjA2LjM1IDEwMC42NSBDIDIxMC45MSAxMDQuMzAgMjEwLjUyIDExMC40NSAyMTEuMDEgMTE1LjcwIEMgMjA3Ljk2IDExMi44OCAyMDUuMTcgMTA5Ljc4IDIwMi4zMSAxMDYuNzggQyAyMDAuMjggMTA4LjUxIDE5OC4zMSAxMTAuMzEgMTk2LjQzIDExMi4yMSBDIDE5OC45MiAxMTIuMTggMjAxLjQxIDExMi4wMiAyMDMuOTAgMTExLjg2IEMgMjAxLjgwIDExNS43OCAxOTYuNjggMTE3LjU2IDE5Mi44OSAxMTQuOTEgQyAxOTIuMjMgMTEwLjEyIDE5Ni4yNSAxMDYuOTggMTk5Ljk1IDEwNC45MyBDIDE5MS44NSA5OC4yOCAxODAuOTIgOTcuMzggMTcyLjM1IDkxLjU5IEMgMTY3LjM0IDg3Ljc1IDE2My4xMyA4Mi43OSAxNjAuNTggNzYuOTkgWiIgLz4KPHBhdGggZmlsbD0iIzMzN2FiNyIgZD0iIE0gMjYzLjU4IDkwLjUxIEMgMjcwLjM3IDg3LjIyIDI3NS41NCA4MS41MiAyODEuMzAgNzYuNzggQyAyNzcuMDIgODUuMjYgMjcwLjI4IDkyLjkyIDI2MC45MCA5NS43MCBDIDI1NC4xMiA5Ny41MyAyNDcuNzcgMTAwLjUxIDI0MS43MiAxMDQuMDQgQyAyNDUuMjcgMTA2Ljk5IDI0OC4wNiAxMTAuNzAgMjQ5LjU4IDExNS4wOCBDIDI0Ni4wNiAxMTUuMjkgMjQyLjU0IDExNS40MSAyMzkuMDIgMTE1LjMxIEMgMjM4Ljk4IDExMy45NCAyMzguOTUgMTEyLjU4IDIzOC45MSAxMTEuMjEgQyAyNDAuNjMgMTExLjc2IDI0Mi4zNSAxMTIuMjkgMjQ0LjA4IDExMi44MCBDIDI0Mi45NyAxMTAuOTEgMjQyLjYxIDEwNy42MCAyNDAuMTMgMTA3LjE2IEMgMjM2Ljc5IDEwOS43MyAyMzMuOTYgMTEyLjg4IDIzMC43NiAxMTUuNjIgQyAyMjkuNjUgMTA5LjQwIDIzMS42NSAxMDIuODcgMjM2Ljk5IDk5LjAyIEMgMjQ0LjY4IDkzLjMyIDI1NC45NyA5NC4wMyAyNjMuNTggOTAuNTEgWiIgLz4KPHBhdGggZmlsbD0iIzMzN2FiNyIgZD0iIE0gOTIuMDQgODYuOTkgQyA5Ni4zNCA4NC4zNiAxMDAuMTkgODEuMDQgMTA0LjA3IDc3LjgzIEMgMTA2Ljc4IDg3LjI2IDExMS4wOSA5NS45OCAxMTUuNjQgMTA0LjYyIEMgMTA5LjUxIDEwOC45NiAxMDMuNDggMTEzLjQ3IDk3LjEwIDExNy40NSBDIDk4LjY3IDExNC4yOCA5OS44MiAxMTAuODQgMTAxLjg4IDEwNy45NSBDIDEwNS4zNCAxMDUuNTIgMTA5LjQzIDEwNC4xNCAxMTIuNzQgMTAxLjQ5IEMgOTcuODIgMTA3LjE5IDgyLjA2IDEwOS45OSA2Ni4xNiAxMTEuMDQgQyA2NS44NyAxMTAuNTkgNjUuMjkgMTA5LjcwIDY1LjAwIDEwOS4yNSBDIDczLjY0IDEwNi41NiA4MS44NyAxMDIuNjggODkuNTIgOTcuODYgQyA4My43NiA5Ny40NSA3Ny45MSA5Ny40MiA3Mi4yOCA5NS45NyBDIDc4Ljc2IDkyLjc1IDg1LjYyIDkwLjMzIDkyLjA0IDg2Ljk5IFoiIC8+CjxwYXRoIGZpbGw9IiMzMzdhYjciIGQ9IiBNIDMyNS45NSAxMDMuMjEgQyAzMzEuNDIgOTUuNTEgMzM0Ljk0IDg2Ljc3IDMzNy4zMSA3Ny42NyBDIDM0Ni4zOSA4NS45NCAzNTcuNTAgOTEuMzMgMzY4LjczIDk2LjAxIEMgMzYzLjIyIDk3LjUyIDM1Ny40NSA5Ny43OSAzNTEuNzYgOTcuNzcgQyAzNTkuNTkgMTAyLjYxIDM2OC4wNCAxMDYuMjYgMzc2LjQ1IDEwOS45NSBDIDM1OS45MyAxMTIuNjggMzQzLjk1IDEwNS40MiAzMjguMzIgMTAxLjMwIEMgMzMxLjY4IDEwNC4xOCAzMzYuMDEgMTA1LjQ3IDMzOS42MyAxMDcuOTIgQyAzNDEuMzggMTExLjE3IDM0Mi43OCAxMTQuNjMgMzQ0LjE1IDExOC4wNyBDIDMzNy43NiAxMTMuNTQgMzMxLjQ3IDEwOC43OCAzMjUuOTUgMTAzLjIxIFoiIC8+CjxwYXRoIGZpbGw9IiMzMzdhYjciIGQ9IiBNIDIwMi40MiA4Ni41OSBDIDIxOC40NiA4NS45MyAyMzUuNTYgODIuNzkgMjUwLjU2IDkwLjMwIEMgMjQ0LjI0IDkyLjA3IDIzNy4zMyA5My42NSAyMzIuNjMgOTguNjMgQyAyMjguOTkgMTAxLjkxIDIyOS4zMiAxMDcuMDkgMjI4LjMwIDExMS41MCBDIDIyNS4zMCAxMDkuMjIgMjIyLjcyIDEwNi40MyAyMTkuNTkgMTA0LjMxIEMgMjE3LjY4IDEwNi45NCAyMTUuODIgMTA5LjU5IDIxMy45MSAxMTIuMjIgQyAyMTIuODMgMTA2LjQ3IDIxMS4yOSAxMDAuMzQgMjA2LjcxIDk2LjMwIEMgMjAyLjA5IDkyLjk3IDE5Ni4wMCA5Mi43MSAxOTAuNzYgOTAuODkgQyAxOTQuNTIgODkuMTggMTk4LjIyIDg2Ljk0IDIwMi40MiA4Ni41OSBaIiAvPgo8cGF0aCBmaWxsPSIjMzM3YWI3IiBkPSIgTSAxNjMuMDQgOTAuMzEgQyAxNjcuMjcgOTIuODIgMTcxLjAxIDk2LjA0IDE3NC43NSA5OS4yMCBDIDE3MS40OSAxMDYuNDAgMTY3Ljc3IDExMy41MyAxNjYuMjkgMTIxLjM3IEMgMTYyLjYzIDEzMS41NyAxNzAuNDIgMTQwLjMwIDE3NC4zMyAxNDkuMDcgQyAxNjcuMDEgMTQzLjA5IDE2MC44NiAxMzUuNDkgMTU3LjI2IDEyNi43MSBDIDE1My42NiAxMTQuMzAgMTU4LjIzIDEwMS42OSAxNjMuMDQgOTAuMzEgWiIgLz4KPHBhdGggZmlsbD0iIzMzN2FiNyIgZD0iIE0gMjY3LjU5IDk4LjM3IEMgMjcwLjc5IDk1LjE0IDI3NC41MyA5Mi40NyAyNzguNTcgOTAuMzggQyAyODIuODQgMTAwLjE5IDI4NS43MSAxMTAuOTIgMjg1LjUzIDEyMS42NiBDIDI4Mi43NyAxMzIuMjMgMjc2LjQxIDE0Mi40NiAyNjcuMjEgMTQ4LjU5IEMgMjcwLjI4IDE0Mi43MiAyNzUuNDQgMTM3LjQ3IDI3NS40NyAxMzAuNDAgQyAyNzYuNDQgMTIxLjkyIDI3My40MiAxMTMuNzAgMjY5LjcwIDEwNi4yNCBDIDI2OC42OCAxMDMuNzYgMjY3LjAwIDEwMS4xNyAyNjcuNTkgOTguMzcgWiIgLz4KPHBhdGggZmlsbD0iIzMzN2FiNyIgZD0iIE0gMTc5LjM4IDk5LjU2IEMgMTgzLjc0IDk4LjY2IDE4OC40MyAxMDAuMTYgMTkyLjA0IDEwMi42OCBDIDE4OS45NCAxMDYuMDEgMTg2LjA1IDEwOS4xMCAxODcuNDMgMTEzLjYzIEMgMTg4LjM4IDExNi41NyAxOTAuMTIgMTIwLjEzIDE5My42MSAxMjAuNDUgQyAxOTguODUgMTIxLjU3IDIwMy4wNSAxMTguMTMgMjA3LjM4IDExNS45NSBDIDIwNS4xNSAxMjAuMDggMjAxLjYzIDEyMy4zOCAxOTcuMzIgMTI1LjMyIEMgMTkwLjI0IDEyNy4yNSAxODAuNDQgMTIyLjU2IDE4MS44OSAxMTMuOTUgQyAxODEuNTIgMTA5LjQ3IDE4NS40NSAxMDYuNTAgMTg3LjgyIDEwMy4yMiBDIDE4My4xNyAxMDUuNzkgMTc5LjgyIDEwOS45OSAxNzUuODUgMTEzLjQwIEMgMTc0LjU4IDEwOC43MyAxNzQuMDggMTAxLjk1IDE3OS4zOCA5OS41NiBaIiAvPgo8cGF0aCBmaWxsPSIjMzM3YWI3IiBkPSIgTSAyNDkuMDMgMTAyLjM1IEMgMjU0LjE1IDEwMC45MiAyNTkuNDMgMTAwLjI2IDI2NC42NyA5OS40MSBDIDI2NS43NCAxMDQuMDkgMjY2LjEzIDEwOC44OSAyNjYuMTcgMTEzLjY5IEMgMjYyLjM0IDExMC4wOCAyNTkuMjEgMTA1LjY0IDI1NC40NSAxMDMuMTcgQyAyNTguMDIgMTA3Ljk4IDI2Mi4zMSAxMTUuMTIgMjU3Ljc0IDEyMC43NiBDIDI1MS45MiAxMjkuNzMgMjM3LjU3IDEyNC45NyAyMzQuNDMgMTE1Ljk2IEMgMjM4LjQ3IDExOC4xOCAyNDIuNDggMTIxLjQ1IDI0Ny40OCAxMjAuMzkgQyAyNTAuMjMgMTE5LjI1IDI1Mi42NSAxMTcuNDcgMjU1LjI1IDExNi4wNSBDIDI1NC41MCAxMTAuOTQgMjUxLjczIDEwNi42MCAyNDkuMDMgMTAyLjM1IFoiIC8+CjxwYXRoIGZpbGw9IiMzMzdhYjciIGQ9IiBNIDIxMi41MCAxMTcuMzEgQyAyMTUuMTggMTEzLjM3IDIxOC4yNiAxMDkuNzIgMjIxLjQ0IDEwNi4xOCBDIDIyNS4wNSAxMTAuOTMgMjI3LjY3IDExNi40MSAyMzEuNjMgMTIwLjkwIEMgMjI4LjI5IDEzMC4wNCAyMjQuNjIgMTM5LjExIDIyMi41MCAxNDguNjQgQyAyMjEuNjUgMTQ5LjEzIDIyMC44MCAxNDkuNjIgMjE5Ljk1IDE1MC4xMSBDIDIxNi44OCAxMzkuODAgMjEzLjI5IDEyOS42NyAyMDkuNzkgMTE5LjUwIEMgMjEzLjg5IDExOS45NyAyMTcuOTcgMTIwLjYxIDIyMS45MSAxMjEuODQgQyAyMjIuOTUgMTIwLjY3IDIyNS4wMiAxMTguMzQgMjI2LjA2IDExNy4xNyBDIDIyNC43NyAxMTYuMDcgMjIyLjE5IDExMy44NSAyMjAuOTAgMTEyLjc0IEMgMjE4LjE2IDExNC4zNiAyMTUuNDEgMTE2LjAwIDIxMi41MCAxMTcuMzEgWiIgLz4KPHBhdGggZmlsbD0iIzMzN2FiNyIgZD0iIE0gMTY5LjIzIDEzMC4wMiBDIDE3MC4zOCAxMjQuNTEgMTczLjg3IDExOS44MSAxNzcuMjIgMTE1LjQxIEMgMTgwLjYxIDEyMS4yMyAxODMuMzYgMTMwLjQ4IDE5Mi4wNCAxMjkuMDYgQyAxOTguMTYgMTMwLjIwIDIwMi42NiAxMjUuMzQgMjA3LjA3IDEyMS45NyBDIDIwOC45OSAxMjUuNDggMjEwLjY5IDEyOS4xMiAyMTIuMTEgMTMyLjg2IEMgMjEyLjU1IDEzNC4yMyAyMTMuMjUgMTM1LjkwIDIxMi4xMiAxMzcuMTQgQyAyMDguODEgMTQxLjc5IDIwMy45OSAxNDUuMDcgMTk5LjQ1IDE0OC40MSBDIDE5Mi43MSAxNTIuNTggMTg0LjY2IDE0OC4wNSAxNzkuMzIgMTQzLjY2IEMgMTc1LjMyIDEzOS44MSAxNzAuMzQgMTM1LjczIDE2OS4yMyAxMzAuMDIgWiIgLz4KPHBhdGggZmlsbD0iIzMzN2FiNyIgZD0iIE0gMjY0LjQ2IDExNS41NSBDIDI2Ny4zMiAxMTkuNzggMjcwLjI1IDEyNC4wNCAyNzIuMjQgMTI4Ljc2IEMgMjczLjU3IDEzMS4wMyAyNzAuNjIgMTMzLjE4IDI2OS45NyAxMzQuOTQgQyAyNjQuODcgMTQyLjY1IDI1Ni43NSAxNDkuNzMgMjQ3LjIwIDE1MC4zOSBDIDI0MC4yMyAxNDguNzAgMjM0LjYyIDE0My4xOSAyMjkuNzcgMTM4LjE5IEMgMjI3LjcyIDEzMy4wMSAyMzEuMjEgMTI4LjEzIDIzMy44MCAxMjMuODggQyAyNDAuMTUgMTI3LjcxIDI0OC4zMSAxMzIuMzYgMjU1LjYyIDEyOC42MSBDIDI1OS4yMyAxMjQuNzkgMjYxLjU1IDExOS45MiAyNjQuNDYgMTE1LjU1IFoiIC8+CjxwYXRoIGZpbGw9IiMzMzdhYjciIGQ9IiBNIDE0MC45MCAxMjQuMjMgQyAxNDcuNDIgMTIyLjk3IDE0OC42OCAxMjkuMTYgMTUwLjM5IDEzMy40NiBDIDE0Ny45MSAxMzQuMTYgMTQ1LjQ1IDEzNC45MSAxNDMuMDAgMTM1LjcxIEMgMTQyLjI4IDEzMS44OCAxNDEuNTQgMTI4LjA2IDE0MC45MCAxMjQuMjMgWiIgLz4KPHBhdGggZmlsbD0iIzMzN2FiNyIgZD0iIE0gMjk0LjA5IDEyNC44NiBDIDI5Ni40MyAxMjUuMTQgMjk4Ljc3IDEyNS40NCAzMDEuMTIgMTI1Ljc3IEMgMzAwLjA4IDEyOS4wOSAyOTkuMDcgMTMyLjQyIDI5OC4wOSAxMzUuNzYgQyAyOTYuMDUgMTM0Ljk2IDI5NC4wMCAxMzQuMjAgMjkxLjk0IDEzMy40NyBDIDI5Mi42MyAxMzAuNjAgMjkzLjM1IDEyNy43MyAyOTQuMDkgMTI0Ljg2IFoiIC8+CjxwYXRoIGZpbGw9IiMzMzdhYjciIGQ9IiBNIDE5Mi45OCAxNTQuMDMgQyAyMDEuMDkgMTU0LjA2IDIwNy4zMCAxNDguNDAgMjEzLjk5IDE0NC42NiBDIDIxOS4yMiAxNTIuMjQgMjIwLjU1IDE2MS40MSAyMTkuNDEgMTcwLjQ3IEMgMjA4LjM0IDE2OC44OCAxOTguMDIgMTY0LjU5IDE4Ny41NCAxNjAuOTYgQyAxOTEuNTEgMTY0Ljg0IDE5Ni42MCAxNjcuMjAgMjAxLjU3IDE2OS41MiBDIDE5OC4zMiAxNzMuMDUgMTk0LjkyIDE3Ni40OSAxOTAuODggMTc5LjE0IEMgMTkyLjg0IDE2OC44MCAxODYuOTYgMTU4LjkwIDE3OC4zNCAxNTMuNTggQyAxNzguMjQgMTUyLjkzIDE3OC4wNSAxNTEuNjIgMTc3Ljk2IDE1MC45NyBDIDE4Mi43OSAxNTIuNjYgMTg3LjY2IDE1NS4yNCAxOTIuOTggMTU0LjAzIFoiIC8+CjxwYXRoIGZpbGw9IiMzMzdhYjciIGQ9IiBNIDIyNy4yMCAxNDQuODEgQyAyMzIuNjcgMTQ3LjY1IDIzNy44NiAxNTEuMTQgMjQzLjY4IDE1My4yNiBDIDI1MC41NSAxNTQuNjEgMjU3LjU4IDE1My42NCAyNjQuMTkgMTUxLjYwIEMgMjUzLjYzIDE2My4zOSAyMzcuMjIgMTY3LjE1IDIyMi4zNSAxNzAuMTYgQyAyMjAuMDIgMTYxLjIzIDIyMy4wMCAxNTIuNTkgMjI3LjIwIDE0NC44MSBaIiAvPgo8cGF0aCBmaWxsPSIjMzM3YWI3IiBkPSIgTSAyMzkuNzggMTY5LjQzIEMgMjQ1LjA5IDE2Ni43NiAyNTAuMzUgMTYzLjk4IDI1NS43NyAxNjEuNTIgQyAyNTMuOTggMTY0LjA3IDI1MS42NCAxNjYuNDEgMjUwLjgxIDE2OS40OSBDIDI1MC40MiAxNzIuNzggMjUwLjM5IDE3Ni4xMCAyNTAuNDIgMTc5LjQxIEMgMjQ2LjgyIDE3Ni4xNSAyNDMuMzYgMTcyLjcyIDIzOS43OCAxNjkuNDMgWiIgLz4KPHBhdGggZmlsbD0iIzMzN2FiNyIgZD0iIE0gMjA0LjEwIDE3MS4wNCBDIDIwOC45MyAxNzIuMTAgMjEzLjgwIDE3Mi45OSAyMTguNzAgMTczLjcwIEMgMjE5Ljc0IDE4NS4xMSAyMTkuNzcgMTk2LjU2IDIxOS4zOSAyMDguMDAgTCAyMTQuNTkgMjA4LjAwIEMgMjExLjMzIDIwNi45MCAyMDguMTYgMjA1LjU2IDIwNC45NiAyMDQuMzEgQyAyMDUuNjMgMTk5LjA5IDIwNi4yNyAxOTMuODcgMjA2LjgzIDE4OC42NCBDIDIwMy45OSAxOTIuMjMgMjAxLjM0IDE5NS45NSAxOTguNjIgMTk5LjYzIEMgMTk2LjI0IDE5Ni41MyAxOTMuOTcgMTkzLjMyIDE5Mi4yNiAxODkuODAgQyAxOTEuMTUgMTg3Ljk3IDE5MC4xNyAxODUuMDMgMTkyLjQ3IDE4My41MSBDIDE5Ni4wMSAxNzkuMDUgMjAwLjE0IDE3NS4xMSAyMDQuMTAgMTcxLjA0IFoiIC8+CjxwYXRoIGZpbGw9IiMzMzdhYjciIGQ9IiBNIDIyMi45NCAxNzMuOTYgQyAyMjcuNTggMTcyLjA0IDIzMy4xMCAxNzEuNTUgMjM3LjkyIDE3Mi45MiBDIDI0Mi43MyAxNzYuNjEgMjQ2LjQyIDE4MS42MiAyNTEuMTMgMTg1LjQ3IEMgMjQ4LjY3IDE5MC4zMSAyNDUuOTUgMTk1LjAxIDI0My4xNCAxOTkuNjUgQyAyNDAuNDkgMTk2LjI1IDIzNy45MiAxOTIuODEgMjM1LjE4IDE4OS40OCBDIDIzNS42MiAxOTQuMTMgMjM2LjI0IDE5OC43NyAyMzYuODcgMjAzLjQwIEMgMjMzLjg1IDIwNS4xMiAyMzAuNzcgMjA2LjcyIDIyNy41NCAyMDguMDAgTCAyMjEuOTQgMjA4LjAwIEMgMjIyLjAwIDE5Ni42NiAyMjEuMjggMTg1LjIxIDIyMi45NCAxNzMuOTYgWiIgLz4KPC9zdmc+Cg==`;
+
+  async function loadHtml2Canvas() {
+    if (window.html2canvas) return;
+    const script = document.createElement('script');
+    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+    document.head.appendChild(script);
+    return new Promise(resolve => script.onload = resolve);
+  }
+
+  if (window.location.hostname !== "1kimry.ru") {
+    window.location.href = "https://1kimry.ru" + window.location.pathname + window.location.search;
+  }
+</script>
+<script>
+document.addEventListener('DOMContentLoaded', async function() {
+    await loadHtml2Canvas();
+    const form = document.getElementById('orientForm');
+    const poster = document.getElementById('poster');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const dropZone1 = document.getElementById('drop1');
+    const dropZone2 = document.getElementById('drop2');
+    const dropImg1 = dropZone1.querySelector('img');
+    const dropP1 = dropZone1.querySelector('p');
+    const dropImg2 = dropZone2.querySelector('img');
+    const dropP2 = dropZone2.querySelector('p');
+
+    function setupDropZone(zone, img, p) {
+        const input = zone.querySelector('input');
+        zone.addEventListener('click', () => input.click());
+        ['dragover', 'dragenter'].forEach(e => zone.addEventListener(e, ev => { ev.preventDefault(); zone.classList.add('dragover'); }));
+        ['dragleave', 'dragend'].forEach(e => zone.addEventListener(e, () => zone.classList.remove('dragover')));
+        zone.addEventListener('drop', ev => {
+            ev.preventDefault(); zone.classList.remove('dragover');
+            const file = ev.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) loadImage(file, img, p);
+        });
+        input.addEventListener('change', ev => {
+            const file = ev.target.files[0];
+            if (file) loadImage(file, img, p);
+        });
+    }
+
+    function loadImage(file, img, p) {
+        const reader = new FileReader();
+        reader.onload = e => {
+            img.src = e.target.result;
+            img.style.display = 'block';
+            p.style.display = 'none';
+        };
+        reader.readAsDataURL(file);
+    }
+
+    setupDropZone(dropZone1, dropImg1, dropP1);
+    setupDropZone(dropZone2, dropImg2, dropP2);
+
+    const monthsGenitive = [
+      'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
+      'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'
+    ];
+
+    function formatDate(dateStr) {
+        if (!dateStr) return '';
+        const date = new Date(dateStr);
+        const day = date.getDate();
+        const monthIndex = date.getMonth();
+        const year = date.getFullYear();
+        return `${day} ${monthsGenitive[monthIndex]} ${year} года`;
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    function generatePoster(data) {
+        const photoSrc1 = dropImg1.src || '';
+        const hasPhoto1 = photoSrc1.startsWith('data:');
+        const photoSrc2 = dropImg2.src || '';
+        const hasPhoto2 = photoSrc2.startsWith('data:');
+
+        const locationText = [data.birth_year, data.location].filter(Boolean).join(', ');
+        const formatWithBreaks = (text) => !text ? '' : escapeHtml(text).replace(/\\n/g, '<br>');
+
+        const mainTextParts = [];
+        if (data.disappear_date && data.address) {
+            const dateStr = formatDate(data.disappear_date);
+            mainTextParts.push(`<p><strong>${dateStr} ${formatWithBreaks(data.address)}</strong></p>`);
+        }
+        if (data.signs) mainTextParts.push(`<p><strong>Приметы:</strong> ${formatWithBreaks(data.signs)}</p>`);
+        if (data.clothes) mainTextParts.push(`<p><strong>Одежда:</strong> ${formatWithBreaks(data.clothes)}</p>`);
+        const mainText = mainTextParts.join('');
+
+        const vkTexts = data.vk_link ? data.vk_link.replace('https://', '') : '';
+        const phonesText = data.phones ? `${data.phones} ИЛИ 112` : '112';
+
+        let medicalWarning = '';
+        if (data.medical_status === 'needs') {
+            medicalWarning = '<div class="medical-warning">НУЖДАЕТСЯ В МЕДИЦИНСКОЙ ПОМОЩИ!</div>';
+        } else if (data.medical_status === 'may_need') {
+            medicalWarning = '<div class="medical-warning">МОЖЕТ НУЖДАТЬСЯ В МЕДИЦИНСКОЙ ПОМОЩИ!</div>';
+        }
+
+        const scaleInput = data.text_scale || '+0%';
+        const match = scaleInput.match(/([+-]?\d+(?:\.\d+)?)%?/);
+        const scale = match ? (1 + parseFloat(match[1]) / 100) : 1;
+        poster.style.setProperty('--scale', scale);
+
+        const p1w = parseFloat(data.photo1_width) || 360;
+        const p1h = parseFloat(data.photo1_height) || 437;
+        const p2w = parseFloat(data.photo2_width) || 180;
+        const p2h = parseFloat(data.photo2_height) || 218.5;
+
+        const photo2Html = hasPhoto2 ? `
+          <div class="photo2-container">
+            <div class="photo2-wrapper">
+              <img src="${photoSrc2}" class="photo2" style="width:${p2w}px;height:${p2h}px;" />
+            </div>
+          </div>
+        ` : '';
+
+        const html = `
+        <div class="header">ВНИМАНИЕ! ПРОПАЛ ЧЕЛОВЕК!</div>
+        <div class="fio">${escapeHtml(data.fio || '')}</div>
+        <div class="location">(${locationText})</div>
+        <div class="content">
+          <div class="main">
+            <div class="photo-container">
+              <div class="photo" style="flex:0 0 ${p1w}px; height:${p1h}px;">
+                ${hasPhoto1 ? `<img src="${photoSrc1}" />` : '<div style="background:#eee;width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#999;font-size:20px;">Фото отсутствует</div>'}
+              </div>
+              <div class="info">
+                ${mainText}
+                ${medicalWarning}
+              </div>
+            </div>
+
+            ${photo2Html}
+
+            <div class="footer">
+              <div class="contact-sova">
+                <div class="contact-left">
+                  <div class="call-line1">ВСЕХ, КТО ОБЛАДАЕТ ИНФОРМАЦИЕЙ О ПРОПАВШЕМ,</div>
+                  <div class="call-line2">ПРОСИМ СООБЩИТЬ ПО ТЕЛЕФОНАМ</div>
+                  <div class="phones">${phonesText}</div>
+                  <div class="volunteer">НУЖНА ПОМОЩЬ ВОЛОНТЁРОВ!</div>
+                </div>
+                <div class="sova-block">
+                  <img src="${SOVA_SVG}" class="sova-logo" alt="ВПСО Сова" />
+                </div>
+              </div>
+              <div class="bottom-line">
+                <div class="vk-link">
+                  <a href="${data.vk_link || '#'}" target="_blank">${vkTexts}</a>
+                </div>
+                <div class="org-bottom">${escapeHtml(data.org || '')}</div>
+              </div>
+            </div>
+          </div>
+        </div>`;
+
+        poster.innerHTML = html;
+        downloadBtn.style.display = 'block';
+    }
+
+    document.getElementById('previewBtn').addEventListener('click', () => {
+        const formData = new FormData(form);
+        const data = {};
+        for (let [k, v] of formData) data[k] = v;
+        generatePoster(data);
+    });
+
+    downloadBtn.addEventListener('click', async () => {
+        const fio = (form.querySelector('[name="fio"]').value || 'unknown').replace(/[^а-яА-Яa-zA-Z0-9]/g, '_');
+        const date = new Date().toISOString().slice(0, 10);
+        const filename = `orientirovka_${fio}_${date}.png`;
+        try {
+            const canvas = await html2canvas(poster, {
+                scale: 1,
+                backgroundColor: '#ffffff',
+                width: 1166,
+                height: 823,
+                useCORS: false,
+                allowTaint: false,
+                logging: false
+            });
+            const link = document.createElement('a');
+            link.download = filename;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        } catch (err) {
+            alert('Ошибка: ' + err.message);
+        }
+    });
+
+    document.getElementById('clearBtn').addEventListener('click', () => {
+        form.reset();
+        form.elements['text_scale'].value = '+0%';
+        form.elements['photo1_width'].value = '360';
+        form.elements['photo1_height'].value = '437';
+        form.elements['photo2_width'].value = '180';
+        form.elements['photo2_height'].value = '218.5';
+        [dropImg1, dropImg2].forEach(img => { img.src = ''; img.style.display = 'none'; });
+        [dropP1, dropP2].forEach(p => p.style.display = 'block');
+        poster.innerHTML = '';
+        downloadBtn.style.display = 'none';
+        poster.style.removeProperty('--scale');
+    });
+
+    setTimeout(() => document.getElementById('previewBtn').click(), 500);
+});
+</script>
+</body>
+</html>
